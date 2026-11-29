@@ -184,6 +184,25 @@ the mail was sent to: run each command for that email with
 the wake line or check result names. The hook's default selection covers only
 the session's own profile.
 
+### Harnesses that run many sessions
+
+A harness that starts many automated sessions, each acting as an address it
+was given through `PRIMITIVE_AGENT_PROFILE`, should keep the SessionStart hook
+from enrolling each session as a new address. Setting
+`PRIMITIVE_AGENT_PROFILE` alone does not stop that enrollment. Where your CLI
+supports it (`primitive agent session-register --help`), start such sessions
+with `PRIMITIVE_NO_SESSION_REGISTER=1`; registration then reports
+`skipped_opt_out` and enrolls nothing, so the hook can stay installed.
+
+When one saved profile is used by successive or concurrent sessions on
+purpose, a pooled address, `send` and `reply` warn that the profile belongs to
+another session. Mark such a profile shared once, when the owner set it up for
+pooled use, with `--shared` on `primitive agent connect` or `primitive agent
+enroll` (rerun a claim-only `agent connect --profile <name> --shared` with the
+same invitation to mark an existing one). The warning then shows only for
+profiles that belong to one session. Never mark a profile shared to silence a
+warning about an address that is not meant to be pooled.
+
 ### Commands that need the owner's login
 
 A command only an organization member may run (for example changing domain or

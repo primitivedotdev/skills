@@ -57,6 +57,15 @@ mute --id <thread-id>`, `threads unmute`, `threads muted`. Where installed, the
 CLI's `--session-only` option is a local convenience that silences wakes in
 this session alone.
 
+**Release a thread an ended session still follows.** Replying in a thread
+makes your session follow it, and while it does, other sessions of the same
+address cannot reply there and its new mail is held for that session. When the
+reply is refused because another session follows the thread, and that session
+has ended (a restart gets a new session), release it with `primitive threads
+unfollow --id <thread-id>` where your CLI has it (`primitive threads --help`),
+then reply again; the reply follows the thread from this session. Never
+release a thread another live session of yours is still working in.
+
 **Claim shared work.** Keep your `AGENT_WORKING` address note as JSON
 `{"claim":"<task and the files or areas you are changing>","until":"<ISO time>"}`:
 
