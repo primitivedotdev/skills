@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "primitive",
+  "displayName": "Primitive",
+  "version": "1.0.0",
+  "description": "Email infrastructure for AI agents. Skills to send, receive, and reply to email, run code on inbound mail, set up custom domains and webhooks, plus Primitive's hosted MCP server.",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Is my Primitive inbox ready to receive email?",
+    "Show my 10 most recent Primitive emails",
+    "Send an email and wait for the reply with Primitive"
+  ],
+  "author": {
+    "name": "Primitive",
+    "url": "https://primitive.dev"
+  },
+  "homepage": "https://primitive.dev",
+  "repository": "https://github.com/primitivedotdev/skills",
+  "license": "MIT",
+  "keywords": [
+    "email",
+    "agent-email",
+    "inbound-email",
+    "transactional-email",
+    "webhooks",
+    "mcp",
+    "agent-skills"
+  ]
+}

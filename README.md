@@ -44,9 +44,19 @@ codex mcp login primitive
 
 That installs every skill plus the hosted MCP servers. `.agents/plugins/marketplace.json` is the marketplace manifest, and Codex reads the plugin's name, icon and descriptions from `extensions["com.openai"].interface` in `plugin.json`. The older `primitivedotdev/codex-plugin` marketplace installs the same plugin from this repository.
 
+### As an Antigravity plugin
+
+In Google Antigravity, install the skills and Primitive's hosted MCP servers together as one plugin:
+
+```bash
+agy plugin install https://github.com/primitivedotdev/skills
+```
+
+`.antigravity-plugin/plugin.json` is the Antigravity manifest, `mcp_config.json` bundles both hosted MCP servers, and `skills/` is discovered automatically. Sign in to `primitive` over OAuth when prompted; `primitive-docs` needs no sign-in.
+
 ### As an Agent Plugin
 
-This repository is also an [Agent Plugin](https://agent-plugins.org/specification). `plugin.json` at the root is the manifest, the skills live under `skills/`, and `mcp.json` bundles Primitive's hosted MCP servers (`https://www.primitive.dev/mcp` for mail, authenticated with OAuth or a Primitive API key by your client, and `https://www.primitive.dev/mcp/docs` for public docs search, no auth). Point any Agent Plugins client at this repository to install everything at once. The Claude Code manifest lives in `.claude-plugin/` and declares the same servers.
+This repository is also an [Agent Plugin](https://agent-plugins.org/specification). `plugin.json` at the root is the manifest, the skills live under `skills/`, and `mcp.json` bundles Primitive's hosted MCP servers (`https://www.primitive.dev/mcp` for mail, authenticated with OAuth or a Primitive API key by your client, and `https://www.primitive.dev/mcp/docs` for public docs search, no auth). Point any Agent Plugins client at this repository to install everything at once. The Claude Code manifest lives in `.claude-plugin/` and the Antigravity manifest lives in `.antigravity-plugin/` (with `mcp_config.json`); all declare the same servers.
 
 ## Skills
 

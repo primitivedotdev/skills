@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "primitive": {
+      "url": "https://www.primitive.dev/mcp"
+    },
+    "primitive-docs": {
+      "url": "https://www.primitive.dev/mcp/docs"
+    }
+  }
+}
