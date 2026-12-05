@@ -1,5 +1,6 @@
-// The repository ships two plugin manifests: the Agent Plugins one at the root
-// (plugin.json + mcp.json) and the Claude Code one under .claude-plugin/. They
+// The repository ships three plugin manifests: the Agent Plugins one at the
+// root (plugin.json + mcp.json), the Claude Code one under .claude-plugin/, and
+// the Antigravity one under .antigravity-plugin/ (+ mcp_config.json). They
 // describe the same plugin, so fail when they disagree instead of letting one
 // host install a stale version or a different set of MCP servers.
 import { existsSync, readFileSync } from 'node:fs'
@@ -10,6 +11,8 @@ const agentPlugin = read('plugin.json')
 const agentMcp = read('mcp.json')
 const claudePlugin = read('.claude-plugin/plugin.json')
 const claudeMarketplace = read('.claude-plugin/marketplace.json')
+const antigravityPlugin = read('.antigravity-plugin/plugin.json')
+const antigravityMcp = read('mcp_config.json')
 
 const problems = []
 
@@ -17,12 +20,25 @@ for (const field of ['name', 'version', 'description']) {
   if (agentPlugin[field] !== claudePlugin[field]) {
     problems.push(`${field} differs between plugin.json and .claude-plugin/plugin.json`)
   }
+  if (agentPlugin[field] !== antigravityPlugin[field]) {
+    problems.push(`${field} differs between plugin.json and .antigravity-plugin/plugin.json`)
+  }
 }
 
 const serverUrls = (servers) =>
   JSON.stringify(Object.entries(servers ?? {}).map(([name, server]) => [name, server.url]).sort())
 if (serverUrls(agentMcp.mcpServers) !== serverUrls(claudePlugin.mcpServers)) {
   problems.push('MCP servers differ between mcp.json and .claude-plugin/plugin.json')
+}
+if (serverUrls(agentMcp.mcpServers) !== serverUrls(antigravityMcp.mcpServers)) {
+  problems.push('MCP servers differ between mcp.json and mcp_config.json')
+}
+
+if (
+  typeof antigravityPlugin.logo !== 'string' ||
+  !existsSync(new URL(`../${antigravityPlugin.logo}`, import.meta.url))
+) {
+  problems.push('.antigravity-plugin/plugin.json logo does not point at a file in the repository')
 }
 
 // Claude Code names the streamable HTTP transport "http".
