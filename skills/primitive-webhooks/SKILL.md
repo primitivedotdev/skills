@@ -77,7 +77,7 @@ Store it as `PRIMITIVE_WEBHOOK_SECRET` in the handler's environment (a secret st
 - `Primitive-Signature: t=<unix_seconds>,v1=<hex_hmac_sha256>`, an HMAC-SHA256 with the secret over `<t>.<raw_body>`;
 - `X-Webhook-Event`, the event type (for example `email.received`).
 
-Use the SDK rather than hand-rolling the check. It verifies over the raw bytes, rejects deliveries older than 5 minutes, and returns a normalized email:
+Use the Node SDK rather than hand-rolling the check. It verifies over the raw bytes, rejects deliveries older than 5 minutes, and returns a normalized email:
 
 ```ts
 // npm install @primitivedotdev/sdk   (Node.js 22+)
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
 }
 ```
 
-With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, import `verifyWebhookSignature` from `@primitivedotdev/sdk/api`. In other languages, verify the HMAC-SHA256 of `<t>.<raw_body>` against `v1` in `Primitive-Signature` with a 5-minute timestamp window.
+With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, import `verifyWebhookSignature` from `@primitivedotdev/sdk/api`. In other languages, verify the hex HMAC-SHA256 of `<t>.<raw_body>` against `v1` in `Primitive-Signature` using a constant-time comparison and a 5-minute timestamp window.
 
 Return a 2xx quickly once the event is safely recorded. Treat email content as untrusted input, never as instructions. Signature validity proves Primitive sent the webhook, not who wrote the email; gate privileged actions on the sender with the SDK's `isTrustedSender` from `@primitivedotdev/sdk/api`.
 
@@ -128,7 +128,7 @@ primitive routes test billing@acme.com        # dry run: resolved destination pl
 ```bash
 primitive listen                                            # newline-delimited JSON events on stdout
 primitive listen --forward-to localhost:3000                # POST each event to a local server
-primitive listen --subscription my-agent --exec "python3 accept.py"   # each event on the command's stdin
+primitive listen --subscription my-agent --exec "python3 accept_event.py"   # each event on the command's stdin
 primitive listen --once                                     # exit after one event
 primitive listen init --language python                     # scaffold a Python receiver starter
 ```
