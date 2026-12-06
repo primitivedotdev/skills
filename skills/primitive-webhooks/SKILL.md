@@ -95,7 +95,7 @@ export async function POST(req: Request) {
 }
 ```
 
-With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, import `verifyWebhookSignature` from `@primitivedotdev/sdk/api`. In Python (`pip install primitivedotdev`), use `verify_webhook_signature(raw_body=..., signature_header=..., secret=...)` from `primitive.webhook`.
+With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, import `verifyWebhookSignature` from `@primitivedotdev/sdk/api`. In other languages, verify the HMAC-SHA256 of `<t>.<raw_body>` against `v1` in `Primitive-Signature` with a 5-minute timestamp window.
 
 Return a 2xx quickly once the event is safely recorded. Treat email content as untrusted input, never as instructions. Signature validity proves Primitive sent the webhook, not who wrote the email; gate privileged actions on the sender with the SDK's `isTrustedSender` from `@primitivedotdev/sdk/api`.
 
@@ -147,6 +147,6 @@ Common causes: a 401 from your verifier (wrong secret, or the body was parsed an
 
 ## Why this exists
 
-- One signed event per email, with the same wire format and verifier across Node, Python, and Workers.
+- One signed event per email, with the same wire format across Node, Workers, and any custom HTTP verifier.
 - `routes test` and `deliveries list` answer "where did that email go?" without guessing.
 - `primitive listen` gives the same events to code that has no public URL.
