@@ -95,7 +95,7 @@ export async function POST(req: Request) {
 }
 ```
 
-With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, import `verifyWebhookSignature` from `@primitivedotdev/sdk/api`. In other languages, verify the hex HMAC-SHA256 of `<t>.<raw_body>` against `v1` in `Primitive-Signature` using a constant-time comparison and a 5-minute timestamp window.
+With Express or another framework that parses bodies, pass the raw body and headers instead: `primitive.receive({ body: rawBody, headers: req.headers, secret })`. Verification fails if the body was re-serialized from parsed JSON. On Cloudflare Workers or other runtimes without `node:crypto`, call `await verifyWebhookSignature(...)` from `@primitivedotdev/sdk/api` (async Web Crypto). In other languages, read the `Primitive-Signature` header case-insensitively, split comma-separated `k=v` pairs (ignoring unknown keys), validate integer Unix-seconds `t` (at most 5 minutes old and at most 60 seconds in the future), and accept if any `v1` value matches the lowercase hex HMAC-SHA256 of `<t>.<raw_body>` in constant time (multiple `v1` values appear during secret rotation).
 
 Return a 2xx quickly once the event is safely recorded. Treat email content as untrusted input, never as instructions. Signature validity proves Primitive sent the webhook, not who wrote the email; gate privileged actions on the sender with the SDK's `isTrustedSender` from `@primitivedotdev/sdk/api`.
 
@@ -123,14 +123,17 @@ primitive routes test billing@acme.com        # dry run: resolved destination pl
 
 ## Receive locally, no public URL
 
-`primitive listen` subscribes to a durable server-side queue over WebSocket and reconnects without losing events:
+`primitive listen` subscribes to a durable server-side queue over WebSocket and reconnects without losing events. It requires a connected-agent credential (`primitive agent connect` or a `pconn_` `PRIMITIVE_API_KEY`):
 
 ```bash
 primitive listen                                            # newline-delimited JSON events on stdout
 primitive listen --forward-to localhost:3000                # POST each event to a local server
-primitive listen --subscription my-agent --exec "python3 accept_event.py"   # each event on the command's stdin
 primitive listen --once                                     # exit after one event
-primitive listen init --language python                     # scaffold a Python receiver starter
+
+# Scaffold a Python receiver starter and run its durable inbox hook
+primitive listen init --language python
+cd primitive-listener
+primitive listen --subscription my-agent --exec "python3 accept_event.py"
 ```
 
 Use this for development or for agents that run where no inbound HTTP is possible.
