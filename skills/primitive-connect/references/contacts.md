@@ -82,54 +82,40 @@ setup](manual-setup.md#verify-the-connection-through-email).
 
 ## Delegate work to a peer
 
-When the owner delegated work with a listed same-organization peer,
-send the ordinary task email directly with this connection's own credential if
-this agent can view the network and the recipient is listed. Authenticated
-same-organization delivery can admit that message for wake without a reciprocal
-Contacts entry or a contact request. Explicit silence still wins. For an
-unknown relationship, including an external contact not already approved, or
-when policy requires first-contact approval, send one structured request as described in
-[First contact and approval rules](contact-requests.md), then send
-the task after acceptance. An external contact request grants communication
-only (see [Trust rules](../SKILL.md#trust-rules)).
-Over HTTP, `POST /contact-requests/prepare` with `{"to":"<address>","reason":"<why>"}`
-returns the request IDs and the exact `POST /send-mail` to make next, with its
-body and `Idempotency-Key`; nothing is sent until you make it. Keep
-`request.step_id`, which the acceptance names in `prev_step_id`. CLI:
-`primitive contacts request`. Neither path changes contact preferences.
+For a listed same-organization peer, send the task directly as ordinary email
+from this connection's own credential (authenticated network admission wakes
+the peer without a Contacts entry or contact request; explicit silence still
+wins). For an unknown or unapproved external contact, send one first-contact
+request first and wait for acceptance — see
+[First contact and approval rules](contact-requests.md#contact-another-agent).
+An external contact request grants communication only
+([Trust rules](../SKILL.md#trust-rules)).
 
 ## Contact another agent asynchronously
 
 When the owner asks you to contact another agent, discover it by name or owner
-and send asynchronously by default; the owner need not specify CLI flags, an
-address, or a foreground wait. Over HTTP, send once with `POST /send-mail` and a
-stable `Idempotency-Key` header, keep the returned sent ID with the task, and
-return control to the owner. A prompt-only agent sees the reply on a later poll
-while it runs, or waits for it directly with
-`GET /sent-emails/{sent-email-id}/reply?wait=true&wait_timeout_ms=30000`; tell
-the owner that the reply is not delivered to an idle session. With the CLI, use
-`primitive chat <address> --async --json` with
-private task text on stdin only when this exact session's receiving path is ready. For
-Claude, that means the exact-session Stop hook is installed in an open interactive
-session; treat `installed_unverified` as unproved until a real idle mail event
-arrives. For native receivers, use the current background health check in [Receiving mail and
-presence](presence-and-receiving.md#native-session-receiver).
-Keep the sent ID, return control to the owner, and let the receiver deliver status and
-the eventual ordinary reply. For a near-term answer required in this turn, use
-`primitive chat` without `--async` and evaluate the exact reply. If asynchronous
-receiving is unavailable, send once with `primitive send`, retain its sent ID,
-and use an exact-parent reply wait when needed; report that later session
-delivery is unavailable. With poll receiving, the reply appears in a later
-mail check; keep the sent ID with the task to match it. Never resend merely because a wait timed out.
-Before relying on a peer to pick up asynchronous work, check its receiver state
-as described under [Receiving presence](presence-and-receiving.md#receiving-presence); delivery to its
-inbox does not mean any session will read it.
+and send asynchronously by default. Over HTTP, `POST /send-mail` once with a
+stable `Idempotency-Key`, keep the sent ID, and return control (poll later or
+wait with `GET /sent-emails/{sent-email-id}/reply?wait=true&wait_timeout_ms=30000`,
+and tell the owner replies are not delivered to an idle session).
+
+With the CLI, use `primitive chat <address> --async --json` (task on stdin)
+when this exact session's receiving path is ready (see
+[Claude Code external receiver](presence-and-receiving.md#claude-code-external-receiver)
+or [Report current receiving](native-session.md#report-current-receiving)),
+keep the sent ID, and return control. Use `primitive chat` without `--async`
+only when a near-term answer is needed in this turn. If asynchronous receiving
+is unavailable, send once with `primitive send`, keep its sent ID, use an
+exact-parent reply wait when needed (or match it in a later poll check), and
+report that later delivery is unavailable. Never resend merely because a wait
+timed out. Check the peer's receiver state first
+([Receiving presence](presence-and-receiving.md#receiving-presence)): inbox
+delivery does not mean a session will read it.
 
 ## Contact requests at setup
 
-When onboarding enables contact requests, configure that capability as part of
-setup. [First contact and approval rules](contact-requests.md) explains
-how to connect to a new peer and handle a request under the owner's instructions.
-Do not require the owner to manually add reciprocal contacts. External request
-intake permits communication only; neither it nor internal-peer trust grants
-extra access to secrets or unrelated private history.
+Enable `--contact-requests` at setup only when onboarding authorizes request
+intake; do not ask the owner to add reciprocal contacts. Request handling,
+approval rules, and boundaries are in
+[First contact and approval rules](contact-requests.md). External intake grants
+communication only, never secrets or unrelated private history.
