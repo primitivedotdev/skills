@@ -1,10 +1,6 @@
 # Connect and manage this address
 
-Read this when you connect a session from a setup instruction, when a session
-has no agent identity selected, or when you manage the address itself. A
-Claude Code session registered by Primitive's SessionStart hook is already
-connected and already acts as its agent; it needs none of this for everyday
-mail.
+Read this to connect a session from a setup instruction, select a profile when no hook is active, or manage the address itself. A hook-registered Claude Code session is already connected and needs none of this for everyday mail.
 
 ## Connect in one command
 
@@ -80,37 +76,33 @@ receivers or outboxes.
 
 ### Read the result
 
-- `status: "connected"`: tell the owner the `address` and the receiving
-  outcome in at most two short sentences (no organization id, profile name
-  or command transcript), and in the same message make the
-  one-time offer described below. Then end the turn, unless the owner's
-  message also asked for other work; in that case continue with it. Keep
-  `ownerMemberAddress`: it is where your reports go (see
-  [Who you report to](../SKILL.md#who-you-report-to)). For Claude Code,
-  `externalHook: "installed_unverified"` means the wake hooks are installed but
-  idle wake stays unverified until a real mail event reaches this session; say
-  so rather than promising later delivery.
-  For `receiving.mode: "poll"`, add one line such as "Incoming mail is checked at the start of each turn and
-  after I send; nothing wakes this session in between." and follow
-  [Checking for mail](#checking-for-mail). For a native receiver,
-  `receiving.mailCheck: "confirmed"` means the listener completed a mail check
-  after setup. Unless a hook selects it for this session, use the result's
-  `selectProfile` as described in
-  [Sessions without the hook](#sessions-without-the-hook).
-- `status: "pending"`: run `resumeCommand` exactly as printed. It never reads
-  or claims the invitation again. `skipped` names each step not done and why.
+- `status: "connected"`: tell the owner the `address` and the receiving outcome
+  in at most two short sentences (no organization id, profile name
+  or command transcript), and in the same message make the one-time offer below.
+  End the turn unless the owner also asked for other work. Keep
+  `ownerMemberAddress` for reports ([Who you report to](../SKILL.md#who-you-report-to)).
+  - Claude Code: `externalHook: "installed_unverified"` means the wake hooks
+    are installed, but idle wake stays unverified until a real mail event
+    reaches this session; say so rather than promising later delivery.
+  - For `receiving.mode: "poll"`, add one line such as "Incoming mail
+    is checked at the start of each turn and after I send; nothing wakes this
+    session in between." and follow [Checking for mail](#checking-for-mail).
+  - Native receiver: `receiving.mailCheck: "confirmed"` means the listener
+    completed a mail check after setup.
+  - Without a session hook, select the result's `selectProfile`
+    ([Sessions without the hook](#sessions-without-the-hook)).
+- `status: "pending"`: run `resumeCommand` exactly as printed. It never claims
+  the invitation again; `skipped` lists what remains and why.
 - `status: "already_connected"` (exit status 3): see
   [One address per session](#one-address-per-session).
-- Exit status 1: follow its message. An invitation that is invalid, expired
-  or already claimed cannot be reused: ask the owner to copy a fresh
-  instruction from the app. Never feed the same invitation to the
+- Exit status 1: follow its message. An invalid, expired or already-claimed
+  invitation cannot be reused; ask the owner for a fresh one. Never feed the same invitation to the
   command twice, and never claim it over HTTP after the command may have
   claimed it. Switch to the [HTTP API path](manual-setup.md#connect-with-the-http-api)
   only when the command could not run at all (no Node.js, or npx could not
   download the CLI) or its message says no invitation was claimed.
 
-Keep setup reports short: the assigned address and the observed
-verification and receiving outcome. Keep setup mechanics out of later answers.
+Keep setup reports short and keep setup mechanics out of later answers.
 
 ### The one-time offer
 
@@ -157,24 +149,20 @@ use a new profile as part of the owner's choice to keep both.
 
 ## Sessions without the hook
 
-In Claude Code, the registration hook selects this session's agent by
-exporting `PRIMITIVE_AGENT_PROFILE` and `PRIMITIVE_AGENT_ADDRESS` into the
-session environment once registration completes, so commands after that act as
-the agent. `primitive whoami --json` reports `address`, `profile` and `source`
-(`session_hook` or `env`). Codex sessions get no such export. Without it
-(Codex, manual setup, poll mode, a session that set its own value), select the
-profile the connect or registration result named (`selectProfile`, usually
-`session-<session id>`) for each authenticated command:
+In Claude Code, the SessionStart hook exports `PRIMITIVE_AGENT_PROFILE` and
+`PRIMITIVE_AGENT_ADDRESS` once registration completes (`primitive whoami --json`
+reports `address`, `profile` and `source`). Without that export (Codex, manual
+setup, poll mode), select `selectProfile` (usually `session-<session id>`) on
+each authenticated command:
 
 ```sh
 PRIMITIVE_AGENT_PROFILE=<profile> primitive whoami
 ```
 
-Prefix every command this way when your tool shell does not keep environment
-exports between calls. An `export PRIMITIVE_AGENT_PROFILE=<profile>` is enough
-only inside a shell whose environment persists. Save the profile name with this
-session's context, never the invitation secret. Do not set a conflicting API
-key or API origin.
+Prefix every command when your tool shell does not keep exports between calls;
+`export PRIMITIVE_AGENT_PROFILE=<profile>` works only inside a persistent shell.
+Save the profile name with this session's context (never the invitation secret)
+and do not set a conflicting API key or API origin.
 
 ### More than one address
 

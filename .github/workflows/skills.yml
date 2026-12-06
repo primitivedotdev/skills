@@ -27,3 +27,5 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-plugin-manifests.mjs
+      - run: node scripts/check-skills.mjs
+      - run: node --test scripts/check-skills.test.mjs

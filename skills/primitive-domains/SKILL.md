@@ -17,39 +17,32 @@ metadata:
 
 # primitive-domains
 
-Put Primitive on the user's own domain: claim it, publish the DNS records Primitive generates, verify, and keep it healthy. Once verified, the domain receives mail into Primitive and can be used as a From address.
-
-You do not need this for a managed `*.primitive.email` address: that works immediately with no DNS (see **primitive-inbox**).
+Claim a custom domain, publish its DNS records, verify it, and diagnose drift. Managed `*.primitive.email` addresses need no DNS (see **primitive-inbox**).
 
 ## When to reach for this
 
 **Use freely (no user confirmation needed):**
 
-- Listing domains and their verification state.
-- Generating the DNS records or a zone file for the user to publish.
-- Running `verify` or `check-dns` to see what is missing.
+- Listing domains/state, generating DNS records or a zone file, running `verify` or `check-dns`.
 
 **Ask the user first:**
 
-- Claiming a domain (`domains create`): confirm the exact domain, and whether it already receives mail elsewhere.
-- Anything that changes where the domain's mail goes. Publishing Primitive's MX records moves inbound mail for the whole domain to Primitive. If the domain already uses Google Workspace, Microsoft 365, or another mailbox provider, say so plainly and get an explicit yes. Consider a subdomain (`mail.acme.com`, `agents.acme.com`) instead.
+- Claiming a domain (`domains create`): confirm the exact domain and whether it already receives mail elsewhere.
+- MX cutover: publishing Primitive's MX records moves inbound mail for the whole domain. If it already uses Google Workspace, Microsoft 365, or another provider, say so plainly, get an explicit yes, or suggest a subdomain (`mail.acme.com`, `agents.acme.com`).
 - Deleting a domain or setting `--no-is-active`.
 
-You cannot publish DNS records yourself unless the user has given you access to their DNS provider. Your job is to hand them exactly what to publish and then verify it.
+Unless given DNS provider access, hand the user the exact records to publish and verify afterward.
 
 ## Setup
 
-If this session already uses an owner-issued connected-agent credential, keep that identity and follow
-**primitive-connect**'s guidance for what it may do. Do not treat its limited scope as a signed-out session,
-and do not start a separate signup or swap in an organization key to work around it. The account setup below
-is for organization credentials.
+**Connected sessions:** keep your owner-issued credential and follow **primitive-connect**; do not treat limited scope as signed out, start a separate signup, or swap in an organization key. Setup below is for organization credentials.
 
 ```bash
 npm install -g @primitivedotdev/cli
 primitive whoami
 ```
 
-If signed out, follow the signup steps in the **primitive-inbox** skill.
+If signed out, follow signup in **primitive-inbox**.
 
 ## 1. Claim the domain
 
@@ -57,9 +50,7 @@ If signed out, follow the signup steps in the **primitive-inbox** skill.
 primitive domains create --domain acme.com
 ```
 
-The response has the domain `id` and `dns_records`: the exact records to publish. Nothing is live until they are published and verified.
-
-If the response is an `mx_conflict`, the domain already has MX records pointing at another provider. Stop and tell the user. Only after they explicitly confirm replacing that provider, run:
+Returns domain `id` and `dns_records` (nothing is live until published and verified). On `mx_conflict`, the domain already has MX records at another provider: stop and tell the user. Run with `--confirmed` only after they explicitly confirm replacing that provider:
 
 ```bash
 primitive domains create --domain acme.com --confirmed
@@ -67,35 +58,33 @@ primitive domains create --domain acme.com --confirmed
 
 ## 2. Publish the DNS records
 
-Most DNS providers (Cloudflare, Route 53, and others) can import a BIND zone file. Generate one:
+Generate an importable BIND zone file (or hand over `dns_records` directly; values must be exact — a truncated DKIM key fails verification):
 
 ```bash
 primitive domains zone-file --id <domain-id> --output acme.com.zone
-primitive domains zone-file --domain acme.com --output acme.com.zone     # when you only know the name
-primitive domains zone-file --id <domain-id> --outbound-only             # only SPF/DKIM/DMARC, for send-only setups
+primitive domains zone-file --domain acme.com --output acme.com.zone     # by name
+primitive domains zone-file --id <domain-id> --outbound-only             # SPF/DKIM/DMARC only (send-only)
 ```
-
-Give the user the file and tell them to import it (or copy each record from `dns_records` by hand). Record values must be copied exactly; a DKIM key with a missing character fails verification.
 
 ## 3. Verify
 
-DNS can take minutes to propagate. Then:
+After DNS propagates:
 
 ```bash
 primitive domains verify --id <domain-id>
 ```
 
-`verify` checks MX, ownership TXT, SPF, DKIM, DMARC, and TLS-RPT. On success the domain becomes verified. On failure it lists which checks passed, which failed, and the exact records still expected. Tell the user which records are missing; do not loop on `verify` every few seconds.
+Checks MX, ownership TXT, SPF, DKIM, DMARC, and TLS-RPT. On failure, tell the user which records are missing; do not loop on `verify`.
 
 ## 4. Confirm mail flows
 
 ```bash
 primitive domains list                           # verified: true
-primitive sending get-outbound-status            # the domain appears in sendable_domains
-primitive inbox status --domain acme.com         # inbound readiness and next actions
+primitive sending get-outbound-status            # domain in sendable_domains
+primitive inbox status --domain acme.com         # inbound readiness
 ```
 
-Send yourself a test from the new domain (see **primitive-send**) and, for inbound, mail an address at the domain and watch for it with `primitive emails wait --to <address> --number 1 --timeout 120` (see **primitive-inbox**). Mail that arrives is stored; to run code on it, see **primitive-functions** or **primitive-webhooks**.
+Test outbound via **primitive-send** and inbound with `primitive emails wait --to <address> --number 1 --timeout 120` (**primitive-inbox**). To run code on inbound mail, use **primitive-functions** or **primitive-webhooks**.
 
 ## Troubleshooting a domain that was working
 
@@ -103,16 +92,10 @@ Send yourself a test from the new domain (see **primitive-send**) and, for inbou
 primitive domains check-dns --id <domain-id>
 ```
 
-Re-checks every record now and reports per scope (`ownership`, `inbound`, `outbound`) with each record's status. Unlike `verify`, it never promotes a domain; it just tells you what drifted (someone edited DNS, a provider migration dropped a TXT record). It is rate limited; on 429 wait for `Retry-After`. It does not apply to managed `*.primitive.email` domains.
+Re-checks `ownership`, `inbound`, and `outbound` records without promoting a domain. Rate-limited (wait for `Retry-After` on 429); not for managed `*.primitive.email` domains.
 
 Common causes:
 
-- `pending_ownership`: the ownership TXT record is missing or wrong.
-- `pending_outbound_dns`: SPF, DKIM, or DMARC is missing, or a second SPF record exists (a domain may have only one `v=spf1` TXT record; merge them).
-- Inbound silent: MX still points at the old provider, or the domain is inactive (`primitive domains update --id <domain-id> --is-active`).
-
-## Why this exists
-
-- One command produces every record, and the zone file turns a dozen copy-pastes into one import.
-- `verify` and `check-dns` say exactly which record is wrong instead of leaving you to guess from bounces.
-- The same verified domain serves inbound routing and authenticated outbound mail.
+- `pending_ownership`: ownership TXT missing or wrong.
+- `pending_outbound_dns`: SPF, DKIM, or DMARC missing, or duplicate SPF records (a domain may have only one `v=spf1` TXT record — merge them).
+- Inbound silent: MX still points at the old provider, or domain is inactive (`primitive domains update --id <domain-id> --is-active`).
